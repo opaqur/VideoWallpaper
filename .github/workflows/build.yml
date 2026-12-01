@@ -18,6 +18,7 @@ jobs:
           python3 patch/patch_engram.py engram
           sed -i '/^#include <paf.h>/i #include <psp2/kernel/clib.h>' engram/shell.cpp
           sed -i 's/child_with_id(scene,APP_STRIP_HOLDER)/child_with_id(scene,0x9CC405A3u)/g' engram/shell.cpp
+          sed -i 's/static Log default_log;/extern Log default_log;/' paf/include/paf/common/halt_assert.h
       - name: Build for firmware 3.65
         run: |
           docker run --rm -v "$PWD:/workspace" -w /workspace vitasdk/vitasdk:2026.08 sh -ec '
