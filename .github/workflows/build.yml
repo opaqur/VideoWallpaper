@@ -28,6 +28,7 @@ jobs:
             cp build/engram.suprx output/VideoWallpaper.suprx
             cp engram/LICENSE output/ENGRAM-LICENSE.txt
           '
+          sudo chown -R "$(id -u):$(id -g)" output
       - name: Prepare test flags
         run: |
           printf 'enabled\n' > output/enable.txt
