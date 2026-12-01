@@ -1,0 +1,39 @@
+name: Build VideoWallpaper MP4
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare sources
+        run: |
+          unzip -o VideoWallpaper_MP4_source.zip -d patch
+          git clone --depth 1 https://github.com/chazzarchibald-ops/engram-vita.git engram
+          git clone --depth 1 https://github.com/GrapheneCt/ScePaf-RE.git paf
+          git -C engram rev-parse HEAD
+          git -C paf rev-parse HEAD
+          python3 patch/patch_engram.py engram
+      - name: Build for firmware 3.65
+        run: |
+          docker run --rm -v "$PWD:/workspace" -w /workspace vitasdk/vitasdk:2026.08 sh -ec '
+            cmake -S engram -B build -DCMAKE_BUILD_TYPE=Release -DPAF_HEADERS_DIR=/workspace/paf/include
+            cmake --build build --parallel 2
+            mkdir -p output
+            cp build/engram.suprx output/VideoWallpaper.suprx
+            cp engram/LICENSE output/ENGRAM-LICENSE.txt
+          '
+      - name: Prepare test flags
+        run: |
+          printf 'enabled\n' > output/enable.txt
+          printf 'decode-only\n' > output/decode-only.txt
+          cp patch/README.txt output/README.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VideoWallpaper-MP4-test
+          path: output/
+          if-no-files-found: error
