@@ -1,4 +1,4 @@
-name: Build isolated VideoWallpaper probe
+name: Build VideoWallpaper MP4
 on:
   push:
     branches: [main]
@@ -10,19 +10,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract probe
-        run: unzip -o VWPProbe_source.zip -d probe
-      - name: Compile VPK
+      - name: Prepare sources
+        run: |
+          unzip -o VideoWallpaper_MP4_source.zip -d patch
+          git clone --depth 1 https://github.com/chazzarchibald-ops/engram-vita.git engram
+          git clone --depth 1 https://github.com/GrapheneCt/ScePaf-RE.git paf
+          python3 patch/patch_engram.py engram
+          sed -i '/^#include <paf.h>/i #include <psp2/kernel/clib.h>' engram/shell.cpp
+          sed -i 's/static Log default_log;/extern Log default_log;/' paf/include/paf/common/halt_assert.h
+      - name: Build
         run: |
           docker run --rm -v "$PWD:/workspace" -w /workspace vitasdk/vitasdk:2026.08 sh -ec '
-            cmake -S probe -B build -DCMAKE_BUILD_TYPE=Release
+            cmake -S engram -B build -DCMAKE_BUILD_TYPE=Release -DPAF_HEADERS_DIR=/workspace/paf/include
             cmake --build build --parallel 2
             mkdir -p output
-            cp build/VWPProbe.vpk output/
+            cp build/engram.suprx output/VideoWallpaper.suprx
+            cp engram/LICENSE output/
           '
           sudo chown -R "$(id -u):$(id -g)" output
       - uses: actions/upload-artifact@v4
         with:
-          name: VWPProbe
-          path: output/VWPProbe.vpk
-          if-no-files-found: error
+          name: VideoWallpaper-009-test
+          path: output/
