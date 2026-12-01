@@ -15,9 +15,9 @@ jobs:
           unzip -o VideoWallpaper_MP4_source.zip -d patch
           git clone --depth 1 https://github.com/chazzarchibald-ops/engram-vita.git engram
           git clone --depth 1 https://github.com/GrapheneCt/ScePaf-RE.git paf
-          git -C engram rev-parse HEAD
-          git -C paf rev-parse HEAD
           python3 patch/patch_engram.py engram
+          sed -i '/^#include <paf.h>/i #include <psp2/kernel/clib.h>' engram/shell.cpp
+          sed -i 's/child_with_id(scene,APP_STRIP_HOLDER)/child_with_id(scene,0x9CC405A3u)/g' engram/shell.cpp
       - name: Build for firmware 3.65
         run: |
           docker run --rm -v "$PWD:/workspace" -w /workspace vitasdk/vitasdk:2026.08 sh -ec '
