@@ -1,4 +1,4 @@
-name: Build VideoWallpaper MP4
+name: Build isolated VideoWallpaper probe
 on:
   push:
     branches: [main]
@@ -10,32 +10,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Prepare sources
-        run: |
-          unzip -o VideoWallpaper_MP4_source.zip -d patch
-          git clone --depth 1 https://github.com/chazzarchibald-ops/engram-vita.git engram
-          git clone --depth 1 https://github.com/GrapheneCt/ScePaf-RE.git paf
-          python3 patch/patch_engram.py engram
-          sed -i '/^#include <paf.h>/i #include <psp2/kernel/clib.h>' engram/shell.cpp
-          sed -i 's/child_with_id(scene,APP_STRIP_HOLDER)/child_with_id(scene,0x9CC405A3u)/g' engram/shell.cpp
-          sed -i 's/static Log default_log;/extern Log default_log;/' paf/include/paf/common/halt_assert.h
-      - name: Build for firmware 3.65
+      - name: Extract probe
+        run: unzip -o VWPProbe_source.zip -d probe
+      - name: Compile VPK
         run: |
           docker run --rm -v "$PWD:/workspace" -w /workspace vitasdk/vitasdk:2026.08 sh -ec '
-            cmake -S engram -B build -DCMAKE_BUILD_TYPE=Release -DPAF_HEADERS_DIR=/workspace/paf/include
+            cmake -S probe -B build -DCMAKE_BUILD_TYPE=Release
             cmake --build build --parallel 2
             mkdir -p output
-            cp build/engram.suprx output/VideoWallpaper.suprx
-            cp engram/LICENSE output/ENGRAM-LICENSE.txt
+            cp build/VWPProbe.vpk output/
           '
           sudo chown -R "$(id -u):$(id -g)" output
-      - name: Prepare test flags
-        run: |
-          printf 'enabled\n' > output/enable.txt
-          printf 'decode-only\n' > output/decode-only.txt
-          cp patch/README.txt output/README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: VideoWallpaper-MP4-test
-          path: output/
+          name: VWPProbe
+          path: output/VWPProbe.vpk
           if-no-files-found: error
